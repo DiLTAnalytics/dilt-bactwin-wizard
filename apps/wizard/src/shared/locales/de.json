@@ -22,7 +22,7 @@
     "reportIssue": "Problem melden",
     "settings": "Einstellungen…",
     "projectProperties": "Projekteigenschaften…",
-    "newSequence": "Neue Sequenzdatei…",
+    "newSequence": "Neue Sequenzdatei erstellen…",
     "linkSequence": "Sequenzdateien verknüpfen…",
     "newStep": "Neuer Schritt",
     "duplicateStep": "Schritt duplizieren"
@@ -49,7 +49,9 @@
     "sourceMissing": "{{file}} wurde unter {{path}} nicht gefunden. Bitte zuerst die Datei suchen.",
     "sourceSameName": "Eine Datei namens „{{file}}“ aus einem anderen Ordner ist schon im Projekt. Bitte umbenennen oder die vorhandene über ⋯ → Durch andere Datei ersetzen… tauschen.",
     "sourceAlreadyListed": "„{{file}}“ ist schon eine EDE-Datei dieses Projekts.",
-    "noSuchRecent": "Dieses Projekt steht nicht mehr in der Liste der zuletzt geöffneten."
+    "noSuchRecent": "Dieses Projekt steht nicht mehr in der Liste der zuletzt geöffneten.",
+    "sequenceExists": "„{{name}}“ gibt es schon.",
+    "sequenceNameInvalid": "Kein gültiger Dateiname."
   },
   "importErrors": {
     "warningsTitle": "Mit {{count}} Warnung(en) importiert",
@@ -421,7 +423,7 @@
     "then": "Dann",
     "emptyHint": "Mit „Neuer Schritt“ Bedingungen und Werte festlegen und übernehmen.",
     "link": "Sequenzdateien verknüpfen…",
-    "create": "Neue Sequenzdatei…",
+    "create": "Neue Sequenzdatei erstellen…",
     "locate": "Datei suchen…",
     "unlink": "Verknüpfung entfernen",
     "missingBlock": "nicht gefunden",
@@ -586,5 +588,18 @@
     "replace": "replace",
     "ignore": "ignore",
     "doNotParse": "doNotParse"
+  },
+  "newSequence": {
+    "title": "Neue Sequenzdatei erstellen",
+    "name": "Name",
+    "folder": "Ordner",
+    "changeFolder": "Ändern…",
+    "create": "Erstellen",
+    "link": "Verknüpfen",
+    "exists": "„{{name}}“ gibt es dort schon ({{count}} Schritt(e)).",
+    "existsNewer": "„{{name}}“ gibt es dort schon.",
+    "other": "„{{name}}“ gibt es dort schon und ist keine Sequenzdatei.",
+    "linked": "„{{name}}“ ist bereits verknüpft.",
+    "invalid": "Kein gültiger Dateiname."
   }
 }

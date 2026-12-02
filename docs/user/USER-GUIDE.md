@@ -154,8 +154,9 @@ Schalter zum Ausschalten und beim Überfahren Duplizieren und Löschen. Ziehgrif
 **Sequenzdateien.** Die Schritte liegen in Dateien neben oder außerhalb des Projekts, z.B. gemeinsame
 Regeln für mehrere Projekte (über Git geteilt). Sie laufen von oben nach unten.
 - Die erste entsteht mit dem ersten Schritt: `<Projekt>.sequence.json`.
-- **⋯ → Neue Sequenzdatei…** legt eine leere an, **⋯ → Sequenzdateien verknüpfen…** hängt
-  vorhandene an (mehrere nach Namen sortiert).
+- **⋯ → Neue Sequenzdatei erstellen…** legt eine leere an (Name, Ordner neben dem Projekt). Gibt es
+  die Datei schon, wird sie nicht überschrieben; **Verknüpfen** hängt sie an.
+- **⋯ → Sequenzdateien verknüpfen…** hängt vorhandene an (mehrere nach Namen sortiert).
 - Kopfzeile: Pfeil klappt zu, Ziehgriff verschiebt die Datei, **+** legt einen Schritt am Ende an,
   **⋯** bietet **Verknüpfung entfernen** (die Datei bleibt unverändert).
 - Der **Schalter** in der Kopfzeile schaltet die ganze Datei in diesem Projekt aus, z.B. um eine neue
