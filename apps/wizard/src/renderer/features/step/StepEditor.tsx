@@ -137,7 +137,7 @@ export function StepEditor({ selected }: { selected: DataPoint | null }) {
         <p className="truncate px-4 pb-2 text-xs text-muted">
           <span className="font-medium text-fg-2">{t('sequence.when')}</span> {filterSummary(asStep, t)}
           {' → '}
-          <span className="font-medium text-fg-2">{t('sequence.then')}</span> {actionsVerbose(asStep, template, t) || t('sequence.filterOnly')}
+          <span className="font-medium text-fg-2">{t('sequence.then')}</span> {actionsVerbose(asStep, template, t) || '–'}
         </p>
       ) : (
         // Side by side when there is room, stacked when the inspector makes it narrow.

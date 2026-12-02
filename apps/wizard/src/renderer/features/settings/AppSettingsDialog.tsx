@@ -65,7 +65,7 @@ export function AppSettingsDialog({ open, onClose }: { open: boolean; onClose: (
       }
     >
       <div className="flex flex-col gap-5 divide-y divide-line-soft [&>*:not(:last-child)]:pb-5">
-        <Section title={t('settings.appearance')} description={t('settings.appearanceHint')}>
+        <Section title={t('settings.appearance')}>
           <div>
             <SegmentedControl<Appearance>
               label={t('settings.appearance')}
