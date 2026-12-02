@@ -71,7 +71,7 @@ steht, wie viele Datenpunkte sie allein trifft. Was eine Bedingung auf Objektnam
 trifft, ist in der Tabelle in ihrer Farbe markiert (Punkt links). Der Ziehgriff oder Alt+↑/↓ ordnet
 die Bedingungen um; das ändert nur die Anzeige.
 
-**Dann** - eine Zeile pro Feld (**+ Feld**), in dieser Reihenfolge geschrieben. Ein Schritt ohne Dann ist
+**Dann** - eine Zeile pro Feld (**+ Feld hinzufügen**), in dieser Reihenfolge geschrieben. Ein Schritt ohne Dann ist
 nur ein Filter (z. B. für den Export). Eine Zeile ist:
 - **Wert aus der Liste** (Key oder Bezeichnung tippen, Enter), eine **Nummer**, oder
   **### nicht vorhanden**, wenn der Baustein hier nicht zutrifft.
@@ -82,7 +82,7 @@ nur ein Filter (z. B. für den Export). Eine Zeile ist:
 - **+ Quelle** setzt einen Wert aus mehreren Feldern zusammen; die Gruppen werden über alle Quellen
   durchgezählt (`$1$2$3`).
 - Passt ein Muster nicht, wird der Datenpunkt übersprungen.
-- **Replacement-Command**, **Zu prüfen** und **Kommentar** kommen ebenfalls über **+ Feld**. Jeder Datenpunkt ist
+- **Replacement-Command**, **Zu prüfen** und **Kommentar** kommen ebenfalls über **+ Feld hinzufügen**. Jeder Datenpunkt ist
   **replace**, ohne dass ein Schritt das setzt; ein Schritt setzt **ignore** (nicht relevant) oder
   **doNotParse** (nur fürs Datenlogging). **replace** in einem Schritt nimmt eine frühere Ausnahme
   zurück; der letzte Schritt gewinnt.

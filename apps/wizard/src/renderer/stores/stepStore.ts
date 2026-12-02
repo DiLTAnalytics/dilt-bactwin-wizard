@@ -1,7 +1,7 @@
 import { create } from 'zustand'
-import { BACTWIN_FIELDS, COMMAND_FIELD, toDsl, type Command, type FilterRule, type SequenceStep, type SetAction } from '@bactwin/mapping-engine'
+import { COMMAND_FIELD, toDsl, type Command, type FilterRule, type SequenceStep, type SetAction } from '@bactwin/mapping-engine'
 import type { Flag, FlagDrafts } from '@/lib/flags'
-import { emptyRow, fromAction, rowReady, toAction, type SetRow } from '@/lib/stepRows'
+import { fromAction, rowReady, toAction, type SetRow } from '@/lib/stepRows'
 
 /** Which keys the editor offers: those the combinations allow, those common for the trade, or all. */
 export type CombinationMode = 'combination' | 'gewerk_specific' | 'free'
@@ -23,9 +23,6 @@ export interface Draft {
 }
 
 export const emptyDraft = (): Draft => ({ name: '', rules: [], rows: [], flags: {}, comment: null, command: null, mode: 'combination' })
-
-/** A new step as the editor opens it. */
-const freshStep = (): Draft => ({ ...emptyDraft(), rows: [emptyRow(BACTWIN_FIELDS[1]!)] })
 
 export function draftFromStep(step: SequenceStep): Draft {
   const flags: FlagDrafts = {}
@@ -117,7 +114,7 @@ export const useStepStore = create<StepStore>((set, get) => ({
   open: (target, saved, place) => {
     const drafts = stash(get())
     if (target === 'new' && place !== undefined) set({ newPlace: place })
-    set({ target, saved, drafts, draft: drafts[keyOf(target)] ?? saved ?? freshStep() })
+    set({ target, saved, drafts, draft: drafts[keyOf(target)] ?? saved ?? emptyDraft() })
   },
   openNew: (draft, place) => {
     const { new: _, ...drafts } = stash(get())
@@ -176,5 +173,5 @@ export function draftTargets(s: Pick<StepStore, 'target' | 'draft' | 'saved' | '
 
 /** Steps whose edits would be lost on closing; a new step only once something was filled in. */
 export function unappliedCount(s: Pick<StepStore, 'target' | 'draft' | 'saved' | 'drafts'>): number {
-  return Object.entries(stash(s)).filter(([key, d]) => key !== 'new' || !same(d, freshStep())).length
+  return Object.entries(stash(s)).filter(([key, d]) => key !== 'new' || !same(d, emptyDraft())).length
 }

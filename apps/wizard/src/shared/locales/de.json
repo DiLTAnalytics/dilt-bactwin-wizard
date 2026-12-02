@@ -592,7 +592,7 @@
     "allPoints": "ohne Bedingung: alle {{count}} Datenpunkte",
     "yes": "ja",
     "no": "nein",
-    "addField": "Feld",
+    "addField": "Feld hinzufügen",
     "bactwinFields": "BACtwin-Felder",
     "commandDefault": "Ohne diese Zeile gilt replace",
     "unsavedHintLater": "Ungespeicherte Änderung, Vorschau in der Tabelle. Mit „Übernehmen“ werden die {{count}} Schritte danach neu berechnet.",
