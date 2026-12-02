@@ -66,7 +66,7 @@ export function StepEditor({ selected }: { selected: DataPoint | null }) {
   const mode: CombinationMode = draft.mode === 'combination' && !caps.combinations ? 'gewerk_specific' : draft.mode
   const counts = preview?.counts
   const usedFlags = new Set(Object.keys(draft.flags))
-  // The status rows a step can add, from "+ Feld" or in place of a field row; `rows` are the field rows kept.
+  // The status rows a step can add, from "Feld hinzufügen" or in place of a field row; `rows` are the field rows kept.
   const statusItems = [
     { key: COMMAND_FIELD, label: fieldLabel(COMMAND_FIELD, t), group: t('common.status'), disabled: draft.command !== null, onSelect: (rows: SetRow[]) => edit({ rows, command: 'ignore' }) },
     ...FLAGS.map((flag) => ({ key: `state.${flag}`, label: fieldLabel(`state.${flag}`, t), group: t('common.status'), disabled: usedFlags.has(flag), onSelect: (rows: SetRow[]) => edit({ rows, flags: { ...draft.flags, [flag]: true } }) })),
@@ -144,10 +144,16 @@ export function StepEditor({ selected }: { selected: DataPoint | null }) {
         <div className="grid grid-cols-1 px-4 pt-2 pb-3 @5xl:grid-cols-2">
           {/* Wenn */}
           <div className="flex min-w-0 flex-col gap-1.5 pb-3 @5xl:pr-6 @5xl:pb-0">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent-fg">
-              {t('sequence.when')}
-              <Tooltip content={t('step.syntaxHint')}><Info size={13} className="text-muted" aria-label={t('step.syntaxHint')} /></Tooltip>
-            </h3>
+            {/* As tall as the Dann header with its key switch, so both lists start level. */}
+            <div className="flex min-h-9 items-center gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent-fg">
+                {t('sequence.when')}
+                <Tooltip content={t('step.syntaxHint')}><Info size={13} className="text-muted" aria-label={t('step.syntaxHint')} /></Tooltip>
+              </h3>
+              <span className="ml-auto text-xs text-fg-2 tabular-nums">
+                {counts && (draft.rules.length ? t('step.allHold', { count: n(counts.hits) }) : t('step.allPoints', { count: n(counts.hits) }))}
+              </span>
+            </div>
             {draft.rules.map((rule, i) => (
               <ConditionRow
                 key={i}
@@ -159,12 +165,9 @@ export function StepEditor({ selected }: { selected: DataPoint | null }) {
                 onRemove={() => edit({ rules: draft.rules.filter((_, j) => j !== i) })}
               />
             ))}
-            <div className="flex items-center gap-2">
+            <div>
               <SearchMenu trigger={<Button size="sm" variant="ghost" icon={Plus}>{t('filter.addCondition')}</Button>}
                 items={conditionFields(caps, t).map((f) => ({ key: f.value, label: f.label, group: f.group, onSelect: () => edit({ rules: [...draft.rules, newRule(f.value)] }) }))} />
-              <span className="ml-auto text-xs text-fg-2 tabular-nums">
-                {counts && (draft.rules.length ? t('step.allHold', { count: n(counts.hits) }) : t('step.allPoints', { count: n(counts.hits) }))}
-              </span>
             </div>
           </div>
 
@@ -172,7 +175,7 @@ export function StepEditor({ selected }: { selected: DataPoint | null }) {
           {/* A rule between Wenn and Dann: beside each other a vertical one, stacked a horizontal one. */}
           <div className="flex min-w-0 flex-col gap-1.5 border-t border-line-soft pt-3 @5xl:border-t-0 @5xl:border-l @5xl:pt-0 @5xl:pl-6">
             {/* Which keys the Dann dropdowns offer; stored with the step. */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex min-h-9 flex-wrap items-center gap-2">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-accent-fg">{t('sequence.then')}</h3>
               <span className="ml-auto text-xs text-muted">{t('set.combinationMode')}</span>
               <SegmentedControl<CombinationMode>
