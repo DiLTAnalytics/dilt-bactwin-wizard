@@ -158,6 +158,9 @@ Regeln für mehrere Projekte (über Git geteilt). Sie laufen von oben nach unten
   vorhandene an (mehrere nach Namen sortiert).
 - Kopfzeile: Pfeil klappt zu, Ziehgriff verschiebt die Datei, **+** legt einen Schritt am Ende an,
   **⋯** bietet **Verknüpfung entfernen** (die Datei bleibt unverändert).
+- Der **Schalter** in der Kopfzeile schaltet die ganze Datei in diesem Projekt aus, z.B. um eine neue
+  Fassung mit der alten zu vergleichen. Ihre Schritte werden übersprungen; gespeichert wird das im
+  Projekt, die Datei bleibt unverändert.
 - **Neuer Schritt** landet hinter dem gewählten. Bis zum Übernehmen steht er gestrichelt dort;
   **×** verwirft ihn.
 - Schritte lassen sich in andere Dateien ziehen, auf eine Kopfzeile gezogen an deren Anfang.
@@ -217,6 +220,7 @@ werden nicht gespeichert. **Datei → Speichern unter…** speichert eine Kopie.
 | Sehen, was ein Filter verfehlt | **Knapp verfehlt** / **Nicht getroffen** |
 | Ähnlichen Schritt anlegen | Schritt wählen, Strg+D (⌘D) |
 | Schritt vorübergehend weglassen | Schalter des Schritts |
+| Ganze Sequenzdatei vorübergehend weglassen | Schalter in ihrer Kopfzeile |
 | Warum heißt ein Datenpunkt so? | Zeile anklicken, **Verlauf** |
 | Gemeinsame Regeln nutzen | **⋯ → Sequenzdateien verknüpfen…** |
 | Ergebnis übergeben | **Exportieren ▾** |

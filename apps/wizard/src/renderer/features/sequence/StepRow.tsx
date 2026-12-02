@@ -19,6 +19,8 @@ export interface StepRowProps {
   selected: boolean
   /** Has unsaved edits. */
   hasDraft: boolean
+  /** Its sequence file is switched off in this project, so it is passed over whatever its own switch says. */
+  fileOff: boolean
   /** A recalculation is running; changes wait. */
   busy: boolean
   onSelect: () => void
@@ -76,12 +78,13 @@ export function NewStepRow({ step, selected, onSelect, onDrop }: {
 }
 
 /** One step in the sequence column: name and counts, then what it filters on and what it sets. */
-export function StepRow({ step, index, outcome, selected, hasDraft, busy, onSelect, onJump, onToggle, onDelete, onDuplicate, drag, onKeyDown }: StepRowProps) {
+export function StepRow({ step, index, outcome, selected, hasDraft, fileOff, busy, onSelect, onJump, onToggle, onDelete, onDuplicate, drag, onKeyDown }: StepRowProps) {
   const { t, n } = useI18n()
   const template = useNameTemplate()
   const filter = filterSummary(step, t)
   const actions = actionsVerbose(step, template, t) || t('sequence.filterOnly')
   const tone = selected ? 'bg-accent-soft shadow-[inset_3px_0_0_var(--color-accent)]' : 'hover:bg-subtle'
+  const off = step.disabled || fileOff
 
   return (
     <li
@@ -94,12 +97,12 @@ export function StepRow({ step, index, outcome, selected, hasDraft, busy, onSele
       className={`group relative flex cursor-pointer gap-1.5 border-y-2 border-transparent py-1.5 pr-1 pl-1.5 ${dropLineClass(drag.dropTarget)} ${drag.dragged ? 'opacity-40' : tone}`}
     >
       <DragHandle drag={drag} disabled={busy} className="mt-0.5" title={t('common.dragHint')} />
-      <div className={`min-w-0 flex-1 ${step.disabled ? 'opacity-50' : ''}`}>
+      <div className={`min-w-0 flex-1 ${off ? 'opacity-50' : ''}`}>
         <div className="flex items-baseline gap-1.5">
           <span className="font-mono text-2xs text-muted tabular-nums">{String(index + 1).padStart(3, '0')}</span>
           <span className="truncate text-sm text-fg">{step.name}</span>
           {hasDraft && <Tooltip content={t('step.unsaved')}><span className="shrink-0 text-warning-fg" aria-label={t('step.unsaved')}>●</span></Tooltip>}
-          {outcome && !step.disabled && (
+          {outcome && !off && (
             <Tooltip content={t('sequence.countsHint', { hits: n(outcome.hits), changed: n(outcome.changed) })}>
               <span className="ml-auto shrink-0 text-2xs text-muted tabular-nums">{n(outcome.changed)}/{n(outcome.hits)}</span>
             </Tooltip>
@@ -115,7 +118,7 @@ export function StepRow({ step, index, outcome, selected, hasDraft, busy, onSele
             <span className="font-medium text-fg-2">{t('sequence.then')}</span> {actions}
           </div>
         </Tooltip>
-        {outcome && !step.disabled && (outcome.overwrites.length > 0 || outcome.overwrittenBy.length > 0) && (
+        {outcome && !off && (outcome.overwrites.length > 0 || outcome.overwrittenBy.length > 0) && (
           <div className="mt-0.5 flex flex-wrap gap-1">
             {outcome.overwrites.length > 0 && <CollisionChip label={t('sequence.overwrites')} steps={outcome.overwrites} tone="neutral" onJump={onJump} />}
             {outcome.overwrittenBy.length > 0 && (

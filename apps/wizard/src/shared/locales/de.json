@@ -503,6 +503,8 @@
     "blockDragHint": "Ziehen oder Alt+↑/↓, um die Reihenfolge der Dateien zu ändern",
     "enableStep": "Schritt einschalten",
     "disableStep": "Schritt ausschalten (bleibt in der Sequenz, wird übersprungen)",
+    "enableFile": "Sequenzdatei in diesem Projekt einschalten",
+    "disableFile": "Sequenzdatei in diesem Projekt ausschalten (ihre Schritte werden übersprungen, die Datei bleibt unverändert)",
     "countsHint": "{{changed}} geändert von {{hits}} getroffenen Datenpunkten"
   },
   "about": {

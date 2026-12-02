@@ -13,7 +13,7 @@ export const CHANNELS = [
   'points:list', 'points:byKeys', 'points:count', 'points:stats', 'step:preview', 'point:history',
   'combinations:validOptions', 'apply:set',
   'sequence:get', 'sequence:deleteStep', 'sequence:moveStep', 'sequence:setDisabled',
-  'sequence:link', 'sequence:unlink', 'sequence:moveBlock', 'sequence:create', 'sequence:locate',
+  'sequence:link', 'sequence:unlink', 'sequence:setBlockDisabled', 'sequence:moveBlock', 'sequence:create', 'sequence:locate',
   'sequence:restore', 'sequence:saveAs',
   'files:confirm', 'files:showError',
   'export:counts', 'export:save',

@@ -53,6 +53,8 @@ export interface SequenceBlock {
   /** Absolute; null for a block created before the project was first saved, which gets its file then. */
   path: string | null
   steps: SequenceStep[]
+  /** Switched off in this project (stored in the project file, not in the sequence file): its steps are passed over. */
+  disabled?: boolean
   /** The file was not found when the project was opened; its steps are missing. */
   missing?: boolean
   /** The file was deleted while open; its steps still run, but cannot change until it is written again or located. */
@@ -164,7 +166,7 @@ export class Session {
       this.runProgress = progress
       this.onProgress(progress)
     }
-    const steps = this.sequence.steps
+    const steps = this.blocks.flatMap((b) => (b.disabled ? b.steps.map((step) => ({ ...step, disabled: true })) : b.steps))
     try {
       await this.replay.run(steps, {
         onStep: async (index, total) => {
