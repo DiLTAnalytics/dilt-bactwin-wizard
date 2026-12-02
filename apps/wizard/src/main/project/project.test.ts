@@ -9,7 +9,8 @@ import { importEde } from './importing.js'
 import { loadProject, ProjectTooNewError, serializeProject, writeProject } from './projectFile.js'
 import { capabilities, setProjectPlugins } from './reference.js'
 import { validOptions } from './queries.js'
-import { createBlock, deleteStep, linkBlocks, locateBlock, moveBlock, moveStep, setDisabled, unlinkBlock } from './sequence.js'
+import { PROJECT_FORMAT_VERSION } from './projectSchema.js'
+import { createBlock, deleteStep, linkBlocks, locateBlock, moveBlock, moveStep, setBlockDisabled, setDisabled, unlinkBlock } from './sequence.js'
 import { DEMO_EDE, edeFile, testSession } from './testing.js'
 
 const set = (field: string, value: string, note = 'step', rules: { field: string; operator: 'equals'; value: string; case_sensitive: false; negated: false }[] = []) =>
@@ -31,6 +32,12 @@ async function abcSession() {
 
 const gewerke = (s: ReturnType<typeof testSession>) => s.requireProject().points.map((p) => p.bactwin.gewerk)
 const tempDir = () => mkdtempSync(join(tmpdir(), 'bactwin-test-'))
+/** A sequence file whose one step sets the Gewerk. */
+const gewerkFile = (dir: string, name: string, gewerk: string) => {
+  const path = join(dir, name)
+  writeFileSync(path, JSON.stringify({ schema_version: '1.0', steps: [{ name, filter: [], actions: [{ field: 'bactwin.gewerk', value: gewerk }] }] }))
+  return path
+}
 
 describe('steps', () => {
   it('refuses a step without a name', async () => {
@@ -147,11 +154,6 @@ describe('the data is the import plus every step', () => {
 })
 
 describe('sequence files', () => {
-  const gewerkFile = (dir: string, name: string, gewerk: string) => {
-    const path = join(dir, name)
-    writeFileSync(path, JSON.stringify({ schema_version: '1.0', steps: [{ name, filter: [], actions: [{ field: 'bactwin.gewerk', value: gewerk }] }] }))
-    return path
-  }
   const names = (s: ReturnType<typeof testSession>) => s.sequence.steps.map((st) => st.name)
 
   it('links several files after the existing steps, in the order of their names, and names those already linked', async () => {
@@ -189,6 +191,22 @@ describe('sequence files', () => {
     expect(s.blocks.map((b) => b.steps.map((st) => st.name))).toEqual([['a.json'], ['first']])
     expect(gewerke(s)).toEqual(['RLT', 'RLT', 'RLT'])
     expect((JSON.parse(readFileSync(empty, 'utf8')) as { steps: unknown[] }).steps).toHaveLength(1)
+  })
+
+  it('a file switched off passes its steps over, keeps their own switches, and is not written', async () => {
+    const s = await abcSession()
+    const dir = tempDir()
+    const [a, b] = [gewerkFile(dir, 'a.json', 'HZG'), gewerkFile(dir, 'b.json', 'RLT')]
+    await linkBlocks(s, [a, b])
+    const before = readFileSync(b, 'utf8')
+    s.dirty = false
+    await setBlockDisabled(s, 1, true)
+    expect(s.dirty).toBe(true)
+    expect(gewerke(s)).toEqual(['HZG', 'HZG', 'HZG'])
+    expect(s.sequence.steps.map((st) => !!st.disabled)).toEqual([false, false])
+    expect(readFileSync(b, 'utf8')).toBe(before)
+    await setBlockDisabled(s, 1, false)
+    expect(gewerke(s)).toEqual(['RLT', 'RLT', 'RLT'])
   })
 
   it('takes no step into a file that is missing', async () => {
@@ -288,7 +306,7 @@ describe('the project file', () => {
     const text = serializeProject(s)
     const lines = text.split('\n')
     expect(lines.length).toBe(s.requireProject().points.length + 6)
-    expect(lines[1]).toBe('"schema_version":"1.0",')
+    expect(lines[1]).toBe(`"schema_version":"${PROJECT_FORMAT_VERSION}",`)
     const point = JSON.parse(lines[4]!.replace(/,$/, '')) as Record<string, Record<string, unknown>>
     expect(Object.values(point).flatMap((area) => Object.values(area))).not.toContainEqual(null)
     expect(point['source']).toEqual({ filename: 'demo_devices_ede.csv' })
@@ -340,9 +358,10 @@ describe('the project file', () => {
     const s = await demoSession()
     const before = s.project
     const file = JSON.parse(serializeProject(s)) as Record<string, unknown>
-    file['schema_version'] = '1.1'
-    await expect(loadProject(s, JSON.stringify(file), null)).rejects.toMatchObject({ version: '1.1' })
-    await expect(loadProject(s, JSON.stringify({ schema_version: '2.0', header: {} }), null)).rejects.toBeInstanceOf(ProjectTooNewError)
+    const [major, minor] = PROJECT_FORMAT_VERSION.split('.').map(Number) as [number, number]
+    file['schema_version'] = `${major}.${minor + 1}`
+    await expect(loadProject(s, JSON.stringify(file), null)).rejects.toMatchObject({ version: `${major}.${minor + 1}` })
+    await expect(loadProject(s, JSON.stringify({ schema_version: `${major + 1}.0`, header: {} }), null)).rejects.toBeInstanceOf(ProjectTooNewError)
     expect(s.project).toBe(before)
   })
 
@@ -351,6 +370,28 @@ describe('the project file', () => {
     file.header.reference.plugins.push({ id: 'elsewhere', version: '1.0.0' })
     const { referenceChanges } = await loadProject(testSession(), JSON.stringify(file), null)
     expect(referenceChanges).toEqual(['reference.pluginMissing {"id":"elsewhere","version":"1.0.0"}'])
+  })
+
+  it('keeps a sequence file switched off in the project file, and reads a 1.0 project as it is', async () => {
+    const s = await abcSession()
+    const dir = tempDir()
+    await linkBlocks(s, [gewerkFile(dir, 'a.json', 'HZG'), gewerkFile(dir, 'b.json', 'RLT')])
+    await setBlockDisabled(s, 1, true)
+    const path = join(dir, 'p.bactwin')
+    await writeProject(s, path)
+    const text = readFileSync(path, 'utf8')
+    const file = JSON.parse(text) as { schema_version: string; header: { sequences: unknown[] } }
+    expect(file.schema_version).toBe(PROJECT_FORMAT_VERSION)
+    expect(file.header.sequences).toEqual([{ path: 'a.json' }, { path: 'b.json', disabled: true }])
+
+    const loaded = testSession()
+    await loadProject(loaded, text, path)
+    expect(loaded.blocks.map((b) => !!b.disabled)).toEqual([false, true])
+    expect(gewerke(loaded)).toEqual(['HZG', 'HZG', 'HZG'])
+
+    const old = testSession()
+    await loadProject(old, JSON.stringify({ ...file, schema_version: '1.0', header: { ...file.header, sequences: [{ path: 'a.json' }, { path: 'b.json' }] } }), path)
+    expect(gewerke(old)).toEqual(['RLT', 'RLT', 'RLT'])
   })
 
   it('reports a linked sequence file that is gone, and still opens', async () => {
@@ -376,6 +417,7 @@ describe('the dirty flag', () => {
       ['set', () => applySet(s, gewerkHzg)],
       ['settings', async () => updateProjectSettings(s, { project_name: 'x' })],
       ['disable step', () => setDisabled(s, 0, true)],
+      ['disable file', () => setBlockDisabled(s, 0, true)],
       ['delete step', () => deleteStep(s, 0)],
     ]
     for (const [name, change] of changes) {

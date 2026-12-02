@@ -10,7 +10,7 @@ import { dropPosition, keyboardPosition, landedIndex, resolvePlace, type StepPos
 import { ApiError, confirmDialog, events } from '@/ipc/client'
 import {
   createSequenceFile, deleteStep, getSequence, linkSequenceFile, locateSequenceFile, moveSequenceBlock, moveStepTo,
-  restoreSequenceFile, saveSequenceFileAs, setStepDisabled, unlinkSequenceBlock,
+  restoreSequenceFile, saveSequenceFileAs, setSequenceBlockDisabled, setStepDisabled, unlinkSequenceBlock,
 } from '@/ipc/sequence'
 import { dispatchMenuAction, useMenuAction } from '@/menuActions'
 import { queryKeys, useRefresh } from '@/queries'
@@ -19,6 +19,7 @@ import { actionsOf, draftFromStep, draftTargets, isDirty, useStepStore, type New
 import { Button, IconButton } from '@/ui/Button'
 import { DragHandle } from '@/ui/DragHandle'
 import { Menu, MenuItem } from '@/ui/Menu'
+import { Switch } from '@/ui/Switch'
 import { Tooltip } from '@/ui/Tooltip'
 import { reportError } from '@/ui/reportError'
 import { RunBar, RunLabel } from './RunProgress'
@@ -101,6 +102,11 @@ export function MappingSequencePanel() {
     onError: alertOnConflict,
   })
   const unlinkMut = useMutation({ mutationFn: unlinkSequenceBlock, onSuccess: afterChange, onError: alertOnConflict })
+  const blockDisableMut = useMutation({
+    mutationFn: ({ block, disabled }: { block: number; disabled: boolean }) => setSequenceBlockDisabled(block, disabled),
+    onSuccess: () => refresh('sequence', 'points', 'stats', 'preview', 'history'),
+    onError: alertOnConflict,
+  })
 
   const keyMove = (index: number, down: boolean) => {
     const to = keyboardPosition(blocks, index, down)
@@ -270,7 +276,7 @@ export function MappingSequencePanel() {
                   className={folded ? '' : '[&>svg]:rotate-90'} onClick={() => toggle(block.path)} />
                 <DragHandle drag={drag} disabled={busy} title={t('sequence.blockDragHint')} />
                 <FileText size={13} className="shrink-0 text-muted" aria-hidden />
-                <Tooltip content={block.path ?? t('sequence.unsavedBlock')}><span className="truncate font-medium text-fg-2">{block.name}</span></Tooltip>
+                <Tooltip content={block.path ?? t('sequence.unsavedBlock')}><span className={`truncate font-medium text-fg-2 ${block.disabled ? 'opacity-50' : ''}`}>{block.name}</span></Tooltip>
                 {block.git && (
                   <Tooltip content={t(block.git === 'modified' ? 'sequence.gitModified' : 'sequence.gitUntracked')}>
                     <span role="img" aria-label={t(block.git === 'modified' ? 'sequence.gitModified' : 'sequence.gitUntracked')}
@@ -289,6 +295,10 @@ export function MappingSequencePanel() {
                   </Tooltip>
                 ) : <span className="shrink-0 text-muted tabular-nums">{block.count}</span>}
                 <div className="ml-auto flex shrink-0 items-center">
+                  <Tooltip content={block.disabled ? t('sequence.enableFile') : t('sequence.disableFile')}>
+                    <Switch on={!block.disabled} onChange={(on) => blockDisableMut.mutate({ block: b, disabled: !on })} disabled={busy}
+                      label={block.disabled ? t('sequence.enableFile') : t('sequence.disableFile')} className="mx-1" />
+                  </Tooltip>
                   <IconButton size="sm" icon={Plus} label={t('sequence.newStepHere')} disabled={busy || block.missing || block.gone}
                     onClick={() => newStep({ path: block.path, position: block.count })} />
                   <Menu align="end" open={blockMenu === b} onOpenChange={(o) => setBlockMenu(o ? b : null)}
@@ -314,6 +324,7 @@ export function MappingSequencePanel() {
                     outcome={sequence?.outcomes[i] ?? null}
                     selected={selectedIndex === i}
                     hasDraft={withDrafts.has(String(i))}
+                    fileOff={block.disabled}
                     busy={busy}
                     onSelect={() => selectStep(i)}
                     onJump={selectStep}

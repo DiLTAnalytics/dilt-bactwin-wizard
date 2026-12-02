@@ -7,7 +7,7 @@
 import { z } from 'zod'
 import { BACtwinDataSchema, EdeDataSchema } from '@bactwin/mapping-engine'
 
-export const PROJECT_FORMAT_VERSION = '1.0'
+export const PROJECT_FORMAT_VERSION = '1.1'
 export const PROJECT_SCHEMA_URL = 'https://diltanalytics.github.io/dilt-bactwin-wizard/schema/project.schema.json'
 
 const [MAJOR] = PROJECT_FORMAT_VERSION.split('.')
@@ -72,7 +72,10 @@ export const ProjectFileSchema = z
         .default([])
         .describe('Imported EDE files, one entry per import. Their data is in points; the file is never needed to open the project'),
       sequences: z
-        .array(z.strictObject({ path: z.string().describe('Relative to the project file, with / separators; absolute when on another drive') }))
+        .array(z.strictObject({
+          path: z.string().describe('Relative to the project file, with / separators; absolute when on another drive'),
+          disabled: z.boolean().optional().describe('Switched off in this project: its steps are passed over. The file itself is not changed'),
+        }))
         .default([])
         .describe('The sequence files, in the order they run. Each is a file of its own, e.g. one shared between projects'),
       layout: z

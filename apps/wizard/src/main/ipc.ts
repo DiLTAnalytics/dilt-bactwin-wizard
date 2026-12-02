@@ -468,6 +468,7 @@ const handlers = {
     return result
   },
   'sequence:unlink': checked(z.tuple([Index]), (block) => sequence.unlinkBlock(session, block)),
+  'sequence:setBlockDisabled': checked(z.tuple([Index, z.boolean()]), (block, disabled) => sequence.setBlockDisabled(session, block, disabled)),
   /** A new, empty sequence file where the user says, beside the project by default, linked at the end. */
   'sequence:create': async () => {
     session.requireProject()

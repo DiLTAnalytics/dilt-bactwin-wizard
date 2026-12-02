@@ -77,7 +77,10 @@ export function* projectChunks(s: Session, projectPath: string | null): Generato
   const header = {
     project_name: project.header.project_name,
     ede_sources: storedSources(project.header.ede_sources, projectPath),
-    sequences: s.blocks.filter((b) => b.path).map((b) => ({ path: projectPath ? storedPath(b.path!, projectPath) : b.path! })),
+    sequences: s.blocks.filter((b) => b.path).map((b) => ({
+      path: projectPath ? storedPath(b.path!, projectPath) : b.path!,
+      ...(b.disabled ? { disabled: true } : {}),
+    })),
     reference: referenceStamp(s),
     ...(project.header.layout ? { layout: project.header.layout } : {}),
   }
@@ -171,7 +174,10 @@ export function loadProject(s: Session, content: string, path: string | null): P
     project.header = { ...header, ede_sources: resolvedSources(header.ede_sources, path) }
     project.points = file.points.map((p) => DataPointSchema.parse({ ...p, source: { ...p.source, type: 'ede' } }))
     const base = path ? dirname(path) : process.cwd()
-    const blocks = await Promise.all(sequences.map((seq) => readBlock(resolve(base, seq.path))))
+    const blocks = await Promise.all(sequences.map(async (seq) => ({
+      ...(await readBlock(resolve(base, seq.path))),
+      ...(seq.disabled ? { disabled: true } : {}),
+    })))
 
     s.reset()
     applyProjectPlugins(s, header.reference?.plugins)

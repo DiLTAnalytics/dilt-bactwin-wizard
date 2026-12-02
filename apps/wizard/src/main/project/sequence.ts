@@ -35,6 +35,8 @@ export interface BlockSummary {
   missing: boolean
   /** Deleted while open; its steps still run. */
   gone: boolean
+  /** Switched off in this project; its steps are passed over. */
+  disabled: boolean
   git: GitState
   /** Index of its first step in the whole sequence. */
   start: number
@@ -69,7 +71,7 @@ export function getSequence(s: Session): SequenceView {
       return o && c ? { ...summaryOf(s, i), overwrites: c.overwrites, overwrittenBy: c.overwrittenBy, noEffect: c.changed > 0 && c.overwritten === c.changed } : null
     }),
     blocks: s.blocks.map((b) => ({
-      name: blockName(b, s), path: b.path, missing: !!b.missing, gone: !!b.gone, git: b.git ?? null, start: s.startOf(b), count: b.steps.length,
+      name: blockName(b, s), path: b.path, missing: !!b.missing, gone: !!b.gone, disabled: !!b.disabled, git: b.git ?? null, start: s.startOf(b), count: b.steps.length,
     })),
   }
 }
@@ -211,6 +213,22 @@ export function setDisabled(s: Session, index: number, disabled: boolean): Promi
   })
 }
 
+/** Switch a whole sequence file off or on in this project; only the project changes, not the file. */
+export function setBlockDisabled(s: Session, blockIndex: number, disabled: boolean): Promise<{ steps: number }> {
+  return s.exclusive(async () => {
+    s.requireIdle()
+    const block = s.blocks[blockIndex]
+    if (!block) throw new Error(s.t('error.noSuchBlock', { block: blockIndex + 1 }))
+    if (!!block.disabled !== disabled) {
+      if (disabled) block.disabled = true
+      else delete block.disabled
+      s.dirty = true
+      await s.replayFrom(s.startOf(block))
+    }
+    return { steps: s.sequence.steps.length }
+  })
+}
+
 /** Move step `index` to `to`, counted after it has left its place; it may change blocks. */
 export function moveStep(s: Session, index: number, to: StepPosition): Promise<{ steps: number }> {
   return s.exclusive(async () => {
@@ -288,7 +306,7 @@ export function locateBlock(s: Session, blockIndex: number, path: string): Promi
     if (s.blocks.some((b) => b !== block && b.path === path)) throw new Error(s.t('error.sequenceAlreadyLinked', { name: basename(path) }))
     const found = await readBlock(path)
     if (found.missing) throw new Error(s.t('error.sequenceNotReadable', { name: basename(path) }))
-    s.blocks[blockIndex] = found
+    s.blocks[blockIndex] = { ...found, ...(block.disabled ? { disabled: true } : {}) }
     s.dirty = true
     await s.replayFrom(s.startOf(found))
     return { steps: s.sequence.steps.length }

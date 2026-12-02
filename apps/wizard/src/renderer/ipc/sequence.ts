@@ -9,6 +9,8 @@ export const setStepDisabled = (index: number, disabled: boolean) => invoke('seq
 /** Main asks for the files; null when cancelled. */
 export const linkSequenceFile = () => invoke('sequence:link')
 export const unlinkSequenceBlock = (block: number) => invoke('sequence:unlink', block)
+/** Switch a whole sequence file off or on in this project. */
+export const setSequenceBlockDisabled = (block: number, disabled: boolean) => invoke('sequence:setBlockDisabled', block, disabled)
 /** Main asks where the new file goes; null when cancelled. */
 export const createSequenceFile = () => invoke('sequence:create')
 /** Main asks for the file of a block that was not found; null when cancelled. */

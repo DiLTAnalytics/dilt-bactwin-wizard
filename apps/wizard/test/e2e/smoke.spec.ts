@@ -186,7 +186,7 @@ test('a saved project round-trips, and is saved by itself', async () => {
   expect((await invoke<{ total: number }>('points:count', { rules: [] })).total).toBeGreaterThan(0)
 
   // A file saved with other reference data opens, with a notice naming the difference.
-  const saved = JSON.parse(readFileSync(file, 'utf8')) as { header: { reference: { plugins: { id: string; version: string }[] } } }
+  const saved = JSON.parse(readFileSync(file, 'utf8')) as { schema_version: string; header: { reference: { plugins: { id: string; version: string }[] } } }
   saved.header.reference.plugins[0]!.version = '0.0.1'
   const other = join(userData, 'other-reference.bactwin')
   writeFileSync(other, JSON.stringify(saved))
@@ -205,7 +205,8 @@ test('a saved project round-trips, and is saved by itself', async () => {
 
   // A project saved by a newer version is not opened; the message asks for the latest version, naming none.
   const newer = join(userData, 'newer.bactwin')
-  writeFileSync(newer, JSON.stringify({ ...saved, schema_version: '1.1' }))
+  const [major, minor] = saved.schema_version.split('.').map(Number) as [number, number]
+  writeFileSync(newer, JSON.stringify({ ...saved, schema_version: `${major}.${minor + 1}` }))
   await app.evaluate(() => { (globalThis as { notices?: string[] }).notices = [] })
   await answerDialogs({ open: [newer] })
   expect(await invoke('project:open')).toBeNull()

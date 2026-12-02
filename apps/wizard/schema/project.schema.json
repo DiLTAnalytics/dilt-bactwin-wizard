@@ -10,7 +10,7 @@
     "schema_version": {
       "type": "string",
       "pattern": "^1\\.\\d+$",
-      "description": "Format version. Files of a newer version, minor included, are refused; 1.0 is current"
+      "description": "Format version. Files of a newer version, minor included, are refused; 1.1 is current"
     },
     "header": {
       "type": "object",
@@ -75,6 +75,10 @@
               "path": {
                 "type": "string",
                 "description": "Relative to the project file, with / separators; absolute when on another drive"
+              },
+              "disabled": {
+                "description": "Switched off in this project: its steps are passed over. The file itself is not changed",
+                "type": "boolean"
               }
             },
             "required": [
