@@ -122,8 +122,9 @@ describe('the sequence file', () => {
   })
 
   it('refuses a file of a newer format, minor versions included, saying so', () => {
-    expect(() => readSequence({ schema_version: '1.3', steps: [] })).toThrow(SequenceTooNewError)
-    expect(() => readSequence({ schema_version: '2.0', steps: [] })).toThrow(SequenceTooNewError)
+    const [major, minor] = SEQUENCE_FORMAT_VERSION.split('.').map(Number) as [number, number]
+    expect(() => readSequence({ schema_version: `${major}.${minor + 1}`, steps: [] })).toThrow(SequenceTooNewError)
+    expect(() => readSequence({ schema_version: `${major + 1}.0`, steps: [] })).toThrow(SequenceTooNewError)
     expect(isNewer('5.10', '5.9')).toBe(true)
   })
 
