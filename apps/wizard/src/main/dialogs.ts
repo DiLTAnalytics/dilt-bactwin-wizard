@@ -60,16 +60,15 @@ export async function pickFiles(options: OpenOptions): Promise<string[]> {
   return result.filePaths
 }
 
-/** Ask for a folder. Null when cancelled. */
-export async function pickFolder(id: string): Promise<string | null> {
-  const folder = lastFolder(id)
+/** Ask for a folder, starting in `start` or where the action was last. Null when cancelled; the caller remembers it once used. */
+export async function pickFolder(id: string, start?: string): Promise<string | null> {
+  const folder = start ?? lastFolder(id)
   const result = await dialog.showOpenDialog(parent() as BrowserWindow, {
     ...(folder ? { defaultPath: folder } : {}),
-    properties: ['openDirectory'],
+    properties: ['openDirectory', 'createDirectory'],
   })
   const [path] = result.filePaths
   if (result.canceled || !path) return null
-  rememberFolder(id, path)
   return path
 }
 

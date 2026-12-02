@@ -16,7 +16,7 @@ import * as dialogs from './dialogs.js'
 import { setProjectOpen } from './menu.js'
 import { t } from './i18n.js'
 import { referenceSources } from './paths.js'
-import { readSettings, rememberRecentProject, writeSettings } from './settings.js'
+import { lastFolder, readSettings, rememberFolder, rememberRecentProject, writeSettings } from './settings.js'
 import { applySet, projectSettings, setTableLayout, updateProjectSettings } from './project/editing.js'
 import { importEde, removeSource, replaceSource, updateFromSource } from './project/importing.js'
 import { locateSource, sourceStatuses } from './project/sources.js'
@@ -214,6 +214,15 @@ export async function resolveUnsaved(): Promise<boolean> {
  * Run `open`; a file saved by a newer version is not opened, and the version to install is named instead
  * (null). `file` names the file when the error does not.
  */
+/** Where "Neue Sequenzdatei erstellen" puts the file. Kept here, so the renderer sends only a name. */
+let newSequenceFolder: string | null = null
+const newSequencePath = (name: string) => (newSequenceFolder ? sequence.newFilePath(newSequenceFolder, name) : null)
+function requireNewSequencePath(name: string): string {
+  const path = newSequencePath(name)
+  if (!path) throw new Error(t('error.sequenceNameInvalid'))
+  return path
+}
+
 async function unlessTooNew<T>(file: string, open: () => Promise<T>): Promise<T | null> {
   try {
     return await open()
@@ -469,15 +478,30 @@ const handlers = {
   },
   'sequence:unlink': checked(z.tuple([Index]), (block) => sequence.unlinkBlock(session, block)),
   'sequence:setBlockDisabled': checked(z.tuple([Index, z.boolean()]), (block, disabled) => sequence.setBlockDisabled(session, block, disabled)),
-  /** A new, empty sequence file where the user says, beside the project by default, linked at the end. */
-  'sequence:create': async () => {
+  /** The folder a new sequence file goes to: beside the project by default, or one the user picks. Null when cancelled. */
+  'sequence:newFileFolder': checked(z.tuple([z.boolean()]), async (pick) => {
     session.requireProject()
-    const path = await dialogs.pickSavePath({
-      id: 'sequence-new', suggestedName: `${t('files.newSequence')}.json`, description: t('filePicker.sequence'), extensions: ['json'],
-      ...(session.projectPath ? { folder: dirname(session.projectPath) } : {}),
-    })
-    return path ? sequence.createBlock(session, path) : null
-  },
+    if (!pick) newSequenceFolder = session.projectPath ? dirname(session.projectPath) : lastFolder('sequence-new') ?? app.getPath('documents')
+    else {
+      const folder = await dialogs.pickFolder('sequence-new', newSequenceFolder ?? undefined)
+      if (!folder) return null
+      newSequenceFolder = folder
+    }
+    return newSequenceFolder
+  }),
+  'sequence:checkNewFile': checked(z.tuple([z.string()]), (name) => sequence.checkNewFile(session, newSequencePath(name))),
+  /** A new, empty sequence file in that folder, linked at the end. */
+  'sequence:create': checked(z.tuple([z.string()]), async (name) => {
+    const path = requireNewSequencePath(name)
+    const result = await sequence.createBlock(session, path)
+    rememberFolder('sequence-new', path)
+    return result
+  }),
+  /** The file of that name already there, linked instead of created. */
+  'sequence:linkNewFile': checked(z.tuple([z.string()]), async (name) => {
+    const path = requireNewSequencePath(name)
+    return unlessTooNew(path, () => sequence.linkBlocks(session, [path]))
+  }),
   /** Find the file of a block that was not found when the project opened. */
   'sequence:locate': checked(z.tuple([Index]), async (block) => {
     const [path] = await dialogs.pickFiles({ id: 'sequence-load', description: t('filePicker.sequence'), extensions: ['json'] })

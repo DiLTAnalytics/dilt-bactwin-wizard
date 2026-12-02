@@ -9,7 +9,7 @@ import { useI18n } from '@/i18n'
 import { dropPosition, keyboardPosition, landedIndex, resolvePlace, type StepPosition } from '@/lib/stepPositions'
 import { ApiError, confirmDialog, events } from '@/ipc/client'
 import {
-  createSequenceFile, deleteStep, getSequence, linkSequenceFile, locateSequenceFile, moveSequenceBlock, moveStepTo,
+  deleteStep, getSequence, linkSequenceFile, locateSequenceFile, moveSequenceBlock, moveStepTo,
   restoreSequenceFile, saveSequenceFileAs, setSequenceBlockDisabled, setStepDisabled, unlinkSequenceBlock,
 } from '@/ipc/sequence'
 import { dispatchMenuAction, useMenuAction } from '@/menuActions'
@@ -23,6 +23,7 @@ import { Switch } from '@/ui/Switch'
 import { Tooltip } from '@/ui/Tooltip'
 import { reportError } from '@/ui/reportError'
 import { RunBar, RunLabel } from './RunProgress'
+import { NewSequenceDialog } from './NewSequenceDialog'
 import { NewStepRow, StepRow } from './StepRow'
 
 
@@ -158,7 +159,8 @@ export function MappingSequencePanel() {
   // The file menu of a block, also opened by clicking its "gelöscht" mark.
   const [blockMenu, setBlockMenu] = useState<number | null>(null)
   const handleLink = () => fileAction(linkSequenceFile)
-  const handleCreate = () => fileAction(createSequenceFile)
+  const [creating, setCreating] = useState(false)
+  const handleCreate = () => setCreating(true)
 
   // A different project brings its own sequence and drafts.
   const projectLoads = useProjectStore((s) => s.projectLoads)
@@ -207,7 +209,7 @@ export function MappingSequencePanel() {
   }
 
   useMenuAction('sequence:link', () => { if (!busy) void handleLink() })
-  useMenuAction('sequence:create', () => { if (!busy) void handleCreate() })
+  useMenuAction('sequence:create', () => { if (!busy) handleCreate() })
   useMenuAction('step:new', () => { if (!busy) newStep() })
   useMenuAction('step:duplicate', () => { if (!busy && selectedIndex !== null) void duplicateStep(selectedIndex) })
 
@@ -242,7 +244,7 @@ export function MappingSequencePanel() {
           <IconButton size="sm" icon={ChevronUp} label={t('sequence.prevStep')} onClick={() => selectStep((selectedIndex ?? 0) - 1)} disabled={steps.length === 0} />
           <IconButton size="sm" icon={ChevronDown} label={t('sequence.nextStep')} onClick={() => selectStep((selectedIndex ?? -1) + 1)} disabled={steps.length === 0} />
           <Menu align="end" trigger={<IconButton size="sm" icon={Ellipsis} label={t('sequence.more')} />}>
-            <MenuItem icon={FilePlus} onSelect={() => void handleCreate()} disabled={busy}>{t('sequence.create')}</MenuItem>
+            <MenuItem icon={FilePlus} onSelect={() => handleCreate()} disabled={busy}>{t('sequence.create')}</MenuItem>
             <MenuItem icon={Link2} onSelect={() => void handleLink()} disabled={busy}>{t('sequence.link')}</MenuItem>
           </Menu>
         </div>
@@ -348,6 +350,7 @@ export function MappingSequencePanel() {
           </Button>
         </li>
       </ol>
+      <NewSequenceDialog open={creating} onClose={() => setCreating(false)} onDone={afterChange} />
     </section>
   )
 }

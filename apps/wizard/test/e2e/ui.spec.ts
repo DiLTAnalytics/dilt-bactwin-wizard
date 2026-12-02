@@ -266,6 +266,19 @@ test('the inspector, the view filter and the menu follow the project', async () 
   await expect(detail.getByLabel('ort', { exact: true })).toHaveValue('HALLE')
   await page.getByRole('button', { name: /^Schließen \(Änderungen/ }).click()
 
+  // A new sequence file never replaces one already there.
+  await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Neue Sequenzdatei erstellen…' }).click()
+  const create = page.getByRole('dialog', { name: 'Neue Sequenzdatei erstellen' })
+  await create.getByLabel('Name').fill('ui.sequence')
+  await expect(create.getByText('„ui.sequence.json“ ist bereits verknüpft.')).toBeVisible()
+  await expect(create.getByRole('button', { name: 'Erstellen' })).toBeDisabled()
+  await create.getByLabel('Name').fill('02_Lüftung')
+  await create.getByRole('button', { name: 'Erstellen' }).click()
+  await expect(create).toHaveCount(0)
+  expect(existsSync(join(userData, '02_Lüftung.json'))).toBe(true)
+  await expect(page.getByText('02_Lüftung', { exact: true })).toBeVisible()
+
   // Another project starts unfiltered and with nothing selected.
   await page.getByPlaceholder(/Objektname oder Beschreibung/).fill('zzz')
   await expect(rows).toHaveCount(0)

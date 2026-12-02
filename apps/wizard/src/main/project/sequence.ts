@@ -3,7 +3,7 @@
  * block's file at once and the data is recalculated from the first step it affects.
  */
 
-import { access, readFile } from 'node:fs/promises'
+import { access, readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 
 import { readSequence, SequenceTooNewError, sequenceToFile, type SequenceStep } from '@bactwin/mapping-engine'
@@ -76,10 +76,12 @@ export function getSequence(s: Session): SequenceView {
   }
 }
 
+const blockText = (steps: SequenceStep[]) => `${JSON.stringify(sequenceToFile({ schema_version: '', steps }), null, 2)}\n`
+
 /** Write a block to its file; a block created before the project was first saved has none and is written with the project. */
 export async function writeBlock(block: SequenceBlock): Promise<void> {
   if (!block.path || block.missing) return
-  const text = `${JSON.stringify(sequenceToFile({ schema_version: '', steps: block.steps }), null, 2)}\n`
+  const text = blockText(block.steps)
   await writeFileSafely(block.path, text)
   block.text = text
 }
@@ -284,13 +286,47 @@ export function linkBlocks(s: Session, paths: string[]): Promise<{ steps: number
   })
 }
 
-/** Write an empty sequence file at `path` and link it at the end; a file this project already links is refused. */
+/** `<name>.json` in `folder`; null when `name` is no plain file name. */
+export function newFilePath(folder: string, name: string): string | null {
+  const stem = name.trim().replace(/\.json$/i, '').trim()
+  // eslint-disable-next-line no-control-regex
+  if (!stem || stem === '.' || stem === '..' || /[\\/:*?"<>|\x00-\x1f]/.test(stem)) return null
+  return join(folder, `${stem}.json`)
+}
+
+/** What is at the place of a new sequence file already; `steps` is absent for a file of a newer format. */
+export type NewFileCheck =
+  | { state: 'free' | 'invalid' | 'linked' | 'other' }
+  | { state: 'sequence'; steps?: number }
+
+export async function checkNewFile(s: Session, path: string | null): Promise<NewFileCheck> {
+  if (!path) return { state: 'invalid' }
+  if (s.blocks.some((b) => b.path === path)) return { state: 'linked' }
+  let text: string
+  try {
+    text = await readFile(path, 'utf8')
+  } catch (e) {
+    return { state: (e as NodeJS.ErrnoException).code === 'ENOENT' ? 'free' : 'other' }
+  }
+  try {
+    return { state: 'sequence', steps: parseBlock(text).steps.length }
+  } catch (e) {
+    return e instanceof SequenceTooNewError ? { state: 'sequence' } : { state: 'other' }
+  }
+}
+
+/** Write an empty sequence file at `path` and link it at the end; an existing file is never replaced. */
 export function createBlock(s: Session, path: string): Promise<{ steps: number }> {
   return s.exclusive(async () => {
     s.requireIdle()
     if (s.blocks.some((b) => b.path === path)) throw new Error(s.t('error.sequenceAlreadyLinked', { name: basename(path) }))
-    const block: SequenceBlock = { path, steps: [] }
-    await writeBlock(block)
+    const block: SequenceBlock = { path, steps: [], text: blockText([]) }
+    try {
+      await writeFile(path, block.text!, { flag: 'wx' })
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'EEXIST') throw new Error(s.t('error.sequenceExists', { name: basename(path) }))
+      throw e
+    }
     s.blocks.push(block)
     s.dirty = true
     return { steps: s.sequence.steps.length }

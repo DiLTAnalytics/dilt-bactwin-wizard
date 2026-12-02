@@ -10,7 +10,7 @@ import { loadProject, ProjectTooNewError, serializeProject, writeProject } from 
 import { capabilities, setProjectPlugins } from './reference.js'
 import { validOptions } from './queries.js'
 import { PROJECT_FORMAT_VERSION } from './projectSchema.js'
-import { createBlock, deleteStep, linkBlocks, locateBlock, moveBlock, moveStep, setBlockDisabled, setDisabled, unlinkBlock } from './sequence.js'
+import { checkNewFile, createBlock, deleteStep, linkBlocks, locateBlock, moveBlock, moveStep, newFilePath, setBlockDisabled, setDisabled, unlinkBlock } from './sequence.js'
 import { DEMO_EDE, edeFile, testSession } from './testing.js'
 
 const set = (field: string, value: string, note = 'step', rules: { field: string; operator: 'equals'; value: string; case_sensitive: false; negated: false }[] = []) =>
@@ -238,6 +238,31 @@ describe('sequence files', () => {
     expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ steps: [] })
     expect(s.blocks.map((b) => b.path)).toEqual([path])
     await expect(createBlock(s, path)).rejects.toThrow('error.sequenceAlreadyLinked')
+  })
+
+  it('never replaces an existing file with a new one, and says what is there', async () => {
+    const s = await abcSession()
+    const dir = tempDir()
+    const existing = gewerkFile(dir, 'a.json', 'HZG')
+    const before = readFileSync(existing, 'utf8')
+    await expect(createBlock(s, existing)).rejects.toThrow('error.sequenceExists')
+    expect(readFileSync(existing, 'utf8')).toBe(before)
+    expect(s.blocks).toHaveLength(0)
+
+    writeFileSync(join(dir, 'notes.json'), '{"x":1}')
+    writeFileSync(join(dir, 'newer.json'), JSON.stringify({ schema_version: '1.99', steps: [] }))
+    expect(await checkNewFile(s, newFilePath(dir, 'a'))).toEqual({ state: 'sequence', steps: 1 })
+    expect(await checkNewFile(s, newFilePath(dir, 'newer.json'))).toEqual({ state: 'sequence' })
+    expect(await checkNewFile(s, newFilePath(dir, 'notes'))).toEqual({ state: 'other' })
+    expect(await checkNewFile(s, newFilePath(dir, 'b'))).toEqual({ state: 'free' })
+    await linkBlocks(s, [existing])
+    expect(await checkNewFile(s, newFilePath(dir, 'a'))).toEqual({ state: 'linked' })
+  })
+
+  it('takes only a plain file name for a new file', () => {
+    expect(newFilePath('/p', ' 02_Lüftung ')).toBe(join('/p', '02_Lüftung.json'))
+    expect(newFilePath('/p', 'a.JSON')).toBe(join('/p', 'a.json'))
+    for (const name of ['', ' ', '.json', '..', 'a/b', 'a\\b', 'a:b', 'a?']) expect(newFilePath('/p', name), name).toBeNull()
   })
 
   it('a file that was not found can be pointed at its new place, and its steps run again', async () => {
