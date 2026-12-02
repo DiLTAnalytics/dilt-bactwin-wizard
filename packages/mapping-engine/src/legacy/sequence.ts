@@ -65,5 +65,6 @@ export function upgradeLegacySequence(data: unknown): unknown {
   if (!isObject(data) || typeof data.schema_version !== 'string') return data
   let out = data
   if (isNewer('1.1', out.schema_version as string)) out = v10ToV11(out)
+  // 1.1 -> 1.2 only allows a step without actions: nothing to change.
   return out
 }

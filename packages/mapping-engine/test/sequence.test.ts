@@ -107,13 +107,24 @@ describe('the sequence file', () => {
     expect(errorOf(sequence(steps))).toContain(where)
   })
 
+  it('accepts a step with conditions only, which selects and sets nothing', () => {
+    expect(errorOf(sequence([{ name: 'x', filter: [{ field: 'state.review', regex: '^false$' }], actions: [] }]))).toBeNull()
+  })
+
+  it('reads a 1.1 file as it is and writes it as the current format', () => {
+    const read = readSequence({ schema_version: '1.1', steps: [{ name: 'x', actions: [{ field: 'state.comment', value: 'Prüfschritt' }] }] })
+    expect(read.schema_version).toBe(SEQUENCE_FORMAT_VERSION)
+    expect(read.steps[0]!.actions).toEqual([{ field: 'state.comment', value: 'Prüfschritt' }])
+  })
+
   it('accepts $$ followed by 0 as a dollar sign and a zero', () => {
     expect(errorOf(sequence([{ name: 'x', actions: [{ field: 'bactwin.gewerk', from: [{ field: 'ede.object_name', regex: '(x)' }], value: '$$0$1' }] }]))).toBeNull()
   })
 
   it('refuses a file of a newer format, minor versions included, saying so', () => {
-    expect(() => readSequence({ schema_version: '1.2', steps: [] })).toThrow(SequenceTooNewError)
-    expect(() => readSequence({ schema_version: '2.0', steps: [] })).toThrow(SequenceTooNewError)
+    const [major, minor] = SEQUENCE_FORMAT_VERSION.split('.').map(Number) as [number, number]
+    expect(() => readSequence({ schema_version: `${major}.${minor + 1}`, steps: [] })).toThrow(SequenceTooNewError)
+    expect(() => readSequence({ schema_version: `${major + 1}.0`, steps: [] })).toThrow(SequenceTooNewError)
     expect(isNewer('5.10', '5.9')).toBe(true)
   })
 
