@@ -15,7 +15,7 @@ import { isNewer } from './version.js'
 
 export { isNewer, SequenceFormatError, SequenceTooNewError }
 
-export const SEQUENCE_FORMAT_VERSION = '1.1'
+export const SEQUENCE_FORMAT_VERSION = '1.2'
 export const SEQUENCE_SCHEMA_URL = 'https://diltanalytics.github.io/dilt-bactwin-wizard/schema/mapping-sequence.schema.json'
 
 const compiles = (regex: string) => {
